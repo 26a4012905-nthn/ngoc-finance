@@ -509,3 +509,10 @@ select{border-radius:12px;border-width:1.5px;background:var(--surf)}
 .qbtn b::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--dc);margin-right:8px;vertical-align:1px}
 .dept{border:1.5px solid var(--line);border-radius:20px;background:linear-gradient(180deg,color-mix(in srgb,var(--dc) 12%,var(--surf)) 0,var(--surf) 64px)}
 a.btn{text-decoration:none}
+/* v3.13.0 — Hướng dẫn sử dụng (views/guide.js) */
+.gtoc{margin-bottom:12px}
+.gsec p,.gsec li{line-height:1.6}
+.gol,.gul{margin:6px 0 10px;padding-inline-start:22px}.gol li,.gul li{margin:4px 0}
+.gtask{border:1.5px solid var(--line);border-radius:14px;padding:8px 12px;margin:8px 0;background:var(--surf2)}
+.gtask summary{cursor:pointer;font-weight:700}.gtask[open] summary{margin-bottom:4px}
+.gsec .lgo{flex-direction:row;flex-wrap:wrap;margin-top:6px}

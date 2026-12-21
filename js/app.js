@@ -5,7 +5,7 @@
   const esc = U.esc;
   // [nhãn, route hoặc null, giai đoạn nếu chưa triển khai, tab con]
   const NAV = [
-    ['Văn phòng', [['Sơ đồ văn phòng', 'office'], ['Dán BCTC doanh nghiệp', 'intake'], ['Dán lịch sử giá', 'intake', 0, 'price'], ['Dán hồ sơ khách hàng', 'intake', 0, 'client'], ['Dán số liệu vĩ mô', 'macro', 0, 'input'], ['Hướng dẫn dán dữ liệu', 'intake', 0, 'guide']]],
+    ['Văn phòng', [['Sơ đồ văn phòng', 'office'], ['Hướng dẫn sử dụng', 'guide'], ['Dán BCTC doanh nghiệp', 'intake'], ['Dán lịch sử giá', 'intake', 0, 'price'], ['Dán hồ sơ khách hàng', 'intake', 0, 'client'], ['Dán số liệu vĩ mô', 'macro', 0, 'input'], ['Hướng dẫn dán dữ liệu', 'intake', 0, 'guide']]],
     ['Thị trường', [['Tổng quan thị trường', 'overview'], ['Bản tin đầu tư', null, 5], ['Dòng tiền thị trường', null, 'Live'], ['Bản đồ nhiệt', 'overview', 0, 'heat'], ['Kinh tế vĩ mô', 'macro'], ['Lịch kinh tế', null, 5], ['Phân tích ngành', 'industry']]],
     ['Nghiên cứu đầu tư', [['Phân tích cổ phiếu', 'research'], ['Phân tích cơ bản', 'research', 0, 'fa'], ['Phân tích kỹ thuật', 'technical'], ['Backtesting', 'backtest'], ['Mô hình tài chính 3 BCTC', 'valuation', 0, 'model'], ['Định giá doanh nghiệp', 'valuation'], ['Định giá nội tại cổ phiếu', 'valuation', 0, 'summary'], ['So sánh doanh nghiệp', 'research', 0, 'peers'], ['Báo cáo nghiên cứu', 'report'], ['Bộ lọc cổ phiếu', 'screener'], ['Trái phiếu', 'bonds'], ['Chứng chỉ quỹ', 'funds'], ['ETF', 'etf'], ['So sánh sản phẩm đầu tư', 'compare'], ['Các tài sản đầu tư khác', null, 'Sau']]],
     ['Danh mục & tài sản', [['Danh mục đầu tư', 'portfolio'], ['Phân tích đóng góp hiệu suất', 'portfolio', 0, 'attr'], ['Phân bổ tài sản', 'portfolio', 0, 'opt'], ['Quản trị rủi ro', 'portfolio', 0, 'risk'], ['Hồ sơ khách hàng', 'wealth'], ['Dòng tiền & quỹ dự phòng', 'wealth', 0, 'cash'], ['Hoạch định tài chính', 'wealth', 0, 'goal'], ['Tư vấn đầu tư (IPS)', 'wealth', 0, 'ips'], ['Bảo vệ tài chính', 'wealth', 0, 'protect'], ['Kế hoạch hưu trí', 'wealth', 0, 'retire'], ['Báo cáo tư vấn', 'wealth', 0, 'report']]],
@@ -13,7 +13,7 @@
     ['Hệ thống', [['Danh sách theo dõi', null, 5], ['Quản lý cảnh báo', null, 5], ['Quản lý nguồn dữ liệu', 'sources'], ['Nhật ký cập nhật', 'log'], ['Cài đặt cá nhân', 'prefs'], ['Quản lý tài khoản và bảo mật', null, 'Backend'], ['Trạng thái triển khai', 'status']]],
   ];
   const App = (NFT.app = { sub: null });
-  const ROUTES = ['office', 'intake', 'overview', 'industry', 'macro', 'screener', 'report', 'portfolio', 'backtest', 'etf', 'compare', 'research', 'workflow', 'valuation', 'technical', 'bonds', 'funds', 'wealth', 'tools', 'formulas', 'learn', 'sources', 'log', 'prefs', 'status'];
+  const ROUTES = ['office', 'intake', 'overview', 'industry', 'macro', 'screener', 'report', 'portfolio', 'backtest', 'etf', 'compare', 'research', 'workflow', 'valuation', 'technical', 'bonds', 'funds', 'wealth', 'tools', 'formulas', 'learn', 'sources', 'log', 'prefs', 'status', 'guide'];
 
   // Biểu tượng nhóm (SVG nét, theo thứ tự NAV) và nhóm "Sắp có" gom các mục chưa triển khai
   const GICON = [
@@ -119,14 +119,14 @@
     '<tr><th>Sàn HOSE</th><td>Phiên giao dịch hiện tại theo giờ Việt Nam: phiên sáng 9:00–11:30, nghỉ trưa, phiên chiều 13:00–14:45, ngoài giờ, cuối tuần. Chỉ là đồng hồ — chưa có giá trực tuyến.</td></tr>' +
     '<tr><th>Lưu dữ liệu</th><td><b>Trên máy này</b>: dữ liệu bạn nhập nằm trong trình duyệt này. <b>Đã lưu vào tài khoản</b>: khi mở bằng link Claude, dữ liệu được lưu thêm vào tài khoản Claude của bạn. Hồ sơ khách hàng không bao giờ được lưu tự động.</td></tr>' +
     '<tr><th>Ba nút bên phải</th><td>Mũi tên vòng: kiểm tra dữ liệu mới (bản DEMO chưa có nguồn mới). Hình nửa tròn: đổi nền sáng/tối. Dấu hỏi: mở bảng giải thích này.</td></tr></table>' +
-    '<p class="muted">Dải màu vàng bên dưới nhắc bạn đang xem <b>dữ liệu mẫu (DEMO)</b>; nó tự ẩn khi bạn đã dán ít nhất một BCTC thật. Sau đó, số liệu mẫu còn lại (thị trường, ngành, quỹ…) vẫn có nhãn DEMO ngay trên từng trang, còn doanh nghiệp bạn dán ghi nguồn của bạn.</p>';
+    '<p><button class="btn pri" data-go="guide">Xem hướng dẫn sử dụng đầy đủ →</button></p><p class="muted">Dải màu vàng bên dưới nhắc bạn đang xem <b>dữ liệu mẫu (DEMO)</b>; nó tự ẩn khi bạn đã dán ít nhất một BCTC thật. Sau đó, số liệu mẫu còn lại (thị trường, ngành, quỹ…) vẫn có nhãn DEMO ngay trên từng trang, còn doanh nghiệp bạn dán ghi nguồn của bạn.</p>';
   document.addEventListener('click', (ev) => {
     const n = ev.target.closest('.n[data-t]');
     if (n) { const o = U.reg[+n.dataset.t]; U.modal(o && (o.name || o.label) ? (o.name || o.label) : 'Truy vết số liệu', U.traceHTML(o)); return; }
     const sm = ev.target.closest('#nav summary');
     if (sm) { ev.preventDefault(); toggleGroup(sm.parentNode); return; }
     const go = ev.target.closest('[data-go]');
-    if (go) { if (go.dataset.lid) NFT.learnOpen = go.dataset.lid; App.go(go.dataset.go, go.dataset.sub); return; }
+    if (go) { if (go.dataset.lid) NFT.learnOpen = go.dataset.lid; if (go.closest('#modal')) U.closeModal(); App.go(go.dataset.go, go.dataset.sub); return; }
     const off = ev.target.closest('.nav-i.off');
     if (off) { const ph = off.dataset.ph; U.modal(off.dataset.l, '<p><b>Chưa triển khai trong phiên bản này.</b></p><p>' + (/^\d$/.test(ph) ? 'Thuộc Giai đoạn ' + ph + ' theo kế hoạch triển khai.' : ph === 'Sau' ? 'Chưa nằm trong 5 giai đoạn của kế hoạch triển khai hiện tại (vàng, bất động sản, tiền số… cần nguồn dữ liệu và phương pháp riêng).' : ph === 'Live' ? 'Cần nguồn dữ liệu giao dịch thật (khối ngoại, tự doanh) — chưa có adapter Live; không hiển thị số giả lập cho chức năng này để tránh hiểu nhầm.' : 'Cần backend (xác thực, lưu trữ máy chủ) — chưa có trong phiên bản chạy trên trình duyệt.') + '</p><p class="muted">Xem chi tiết tại mục Trạng thái triển khai.</p><div class="btns"><button class="btn" data-go="status">Mở Trạng thái triển khai</button></div>'); return; }
     if (ev.target.closest('.m-close') || ev.target.id === 'modal') U.closeModal();
