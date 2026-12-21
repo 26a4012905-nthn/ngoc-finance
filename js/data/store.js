@@ -21,23 +21,27 @@
       S.log.unshift({ t: now.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }), kind, msg, ok });
       S.log = S.log.slice(0, 150); LS.set('log', S.log);
     },
+    // ---- Nhắc sao lưu (v3.14.0): chỉ ghi thời điểm (ISO) vào prefs.lastImport / prefs.lastBackup, không ghi nội dung ----
+    markChange() { S.setPref('lastImport', new Date().toISOString()); },
+    markBackup() { S.setPref('lastBackup', new Date().toISOString()); },
+    backupDue() { const a = prefs.lastImport, b = prefs.lastBackup; return !!a && (!b || a > b); },
     companies() { return Object.assign({}, NFT.demo.companies, S.imported); },
     company(t) { t = String(t || '').toUpperCase(); return S.imported[t] || NFT.demo.companies[t] || null; },
-    saveImported(co) { S.imported[co.ticker] = co; const ok = LS.set('imported', S.imported); S.addLog('Nhập dữ liệu', 'Nhập BCTC ' + co.ticker + ' từ CSV (' + co.periods.length + ' kỳ)' + (ok ? '' : ' — không lưu được vào trình duyệt, chỉ dùng trong phiên này')); },
+    saveImported(co) { S.imported[co.ticker] = co; const ok = LS.set('imported', S.imported); S.markChange(); S.addLog('Nhập dữ liệu', 'Nhập BCTC ' + co.ticker + ' từ CSV (' + co.periods.length + ' kỳ)' + (ok ? '' : ' — không lưu được vào trình duyệt, chỉ dùng trong phiên này')); },
     // ---- Quy trình nghiên cứu ----
     workflow(t) { return LS.get('wf.' + t, { steps: {}, meta: {} }); },
     saveWorkflow(t, w) { w.updated = new Date().toISOString(); return LS.set('wf.' + t, w); },
     // ---- Phiên bản định giá (chỉ thêm, không ghi đè) ----
     valuations(t) { return LS.get('val.' + t, []); },
-    addValuation(t, v) { const all = S.valuations(t); v.id = 'V' + String(all.length + 1).padStart(3, '0'); v.savedAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }); all.push(v); const ok = LS.set('val.' + t, all); S.addLog('Định giá', 'Lưu phiên bản ' + v.id + ' cho ' + t + (ok ? '' : ' (chỉ trong phiên)')); return ok ? v : Object.assign(v, { volatile: true }); },
+    addValuation(t, v) { const all = S.valuations(t); v.id = 'V' + String(all.length + 1).padStart(3, '0'); v.savedAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }); all.push(v); const ok = LS.set('val.' + t, all); S.markChange(); S.addLog('Định giá', 'Lưu phiên bản ' + v.id + ' cho ' + t + (ok ? '' : ' (chỉ trong phiên)')); return ok ? v : Object.assign(v, { volatile: true }); },
     // ---- Phân tích kỹ thuật đã lưu ----
     taNotes(t) { return LS.get('ta.' + t, []); },
     addTaNote(t, n) { const all = S.taNotes(t); n.savedAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }); all.push(n); LS.set('ta.' + t, all); S.addLog('Phân tích kỹ thuật', 'Lưu phân tích ' + t); },
     // ---- OHLCV / NAV nhập ----
     // Lưu trong localStorage (khóa nft.bars, nft.nav) để không mất khi tải lại trang; ghi lỗi (vượt dung lượng) → chỉ dùng trong phiên và báo trong nhật ký
     importedBars: LS.get('bars', {}), importedNav: LS.get('nav', []),
-    saveImportedBars(t, bars) { S.importedBars[t] = bars; const ok = LS.set('bars', S.importedBars); if (!ok) S.addLog('Nhập dữ liệu', 'OHLCV ' + t + ': không lưu được vào trình duyệt (có thể vượt dung lượng) — chỉ dùng trong phiên này', false); return ok; },
-    saveImportedNav() { const ok = LS.set('nav', S.importedNav); if (!ok) S.addLog('Nhập dữ liệu', 'NAV nhập: không lưu được vào trình duyệt (có thể vượt dung lượng) — chỉ dùng trong phiên này', false); return ok; },
+    saveImportedBars(t, bars) { S.importedBars[t] = bars; const ok = LS.set('bars', S.importedBars); S.markChange(); if (!ok) S.addLog('Nhập dữ liệu', 'OHLCV ' + t + ': không lưu được vào trình duyệt (có thể vượt dung lượng) — chỉ dùng trong phiên này', false); return ok; },
+    saveImportedNav() { const ok = LS.set('nav', S.importedNav); S.markChange(); if (!ok) S.addLog('Nhập dữ liệu', 'NAV nhập: không lưu được vào trình duyệt (có thể vượt dung lượng) — chỉ dùng trong phiên này', false); return ok; },
   };
   // Gắn lại OHLCV đã lưu cho doanh nghiệp có BCTC (như khi vừa nhập)
   Object.entries(S.importedBars).forEach(([t, b]) => { const co = S.imported[t]; if (co && Array.isArray(b) && b.length) { co.bars = b; co.price = co.price || b[b.length - 1].c; co.priceDate = co.priceDate || b[b.length - 1].d; } });

@@ -213,7 +213,7 @@
   const S = () => NFT.store;
   const EMPTY = () => ({ series: {}, notes: {}, scen: {} });
   function load() { const v = S().LS.get('macro', null); return v && v.series ? Object.assign(EMPTY(), v) : EMPTY(); }
-  function save(st) { S().LS.set('macro', st); }
+  function save(st) { const s = S(); s.LS.set('macro', st); if (s.markChange) s.markChange(); }
   /* Gộp dòng đã đọc vào kho: kỳ trùng thì số mới ghi đè; ghi nguồn. Trả về { added: [{id, n}], warns }. */
   function commit(items, src) {
     const st = load(), added = [], warns = [];

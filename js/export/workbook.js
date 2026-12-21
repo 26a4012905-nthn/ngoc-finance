@@ -51,7 +51,8 @@
     // ---- Chỉ số (công thức tham chiếu BCTC) ----
     const R = E.ratios.computeAll(ps), ref = (k, ci) => 'BCTC!' + col(ci + 1) + rowOf[k];
     const avg = (k, ci) => '((' + ref(k, ci) + '+' + ref(k, ci - 1) + ')/2)';
-    const ratioRow = (label, key, f) => [S(label)].concat(ps.map((p, ci) => { const r = R[ci][key]; const fx = f(ci); return fx && r && r.valid ? F(fx, r.value, key === 'current' || key === 'de' || key === 'invTurn' || key === 'cfoNi' ? 2 : 3) : S('N/A'); }));
+    // Kỳ quý: tỷ số trộn dòng/số dư được Engine quy về năm (TTM/×4) → ghi giá trị, không ghi công thức tham chiếu một quý
+    const ratioRow = (label, key, f) => [S(label)].concat(ps.map((p, ci) => { const r = R[ci][key]; const st = key === 'current' || key === 'de' || key === 'invTurn' || key === 'cfoNi' ? 2 : 3; if (r && r.valid && r.basis) return S(r.value, st); const fx = f(ci); return fx && r && r.valid ? F(fx, r.value, st) : S('N/A'); }));
     const cs = [[S('CHỈ SỐ TÀI CHÍNH — công thức tham chiếu sheet BCTC', 1)], [S('Chỉ số', 4)].concat(ps.map((p) => S(p.__period, 4))),
       ratioRow('Biên lợi nhuận gộp', 'gpm', (ci) => ref('grossProfit', ci) + '/' + ref('revenue', ci)),
       ratioRow('Biên lợi nhuận ròng', 'npm', (ci) => ref('npat', ci) + '/' + ref('revenue', ci)),
@@ -61,7 +62,7 @@
       ratioRow('Nợ vay / VCSH', 'de', (ci) => '(' + ref('stDebt', ci) + '+' + ref('ltDebt', ci) + ')/' + ref('equity', ci)),
       ratioRow('Vòng quay hàng tồn kho', 'invTurn', (ci) => (ci ? ref('cogs', ci) + '/' + avg('inventory', ci) : null)),
       ratioRow('CFO / LNST', 'cfoNi', (ci) => (ci && E.isNum(ps[ci].cfo) ? ref('cfo', ci) + '/' + ref('npat', ci) : null)),
-      [], [S('Năm đầu tiên hiển thị N/A với chỉ số cần số bình quân hoặc BCLCTT.')]];
+      [], [S('Năm đầu tiên hiển thị N/A với chỉ số cần số bình quân hoặc BCLCTT.')]].concat(ps.some((p) => E.ratios.isQuarter(p)) ? [[S('Kỳ quý: ROE, ROA, vòng quay hàng tồn kho là giá trị Engine đã quy về năm (tổng 4 quý gần nhất – TTM, hoặc nhân 4 khi chưa đủ 4 quý), không phải công thức Excel.')]] : []);
     const sheets = [{ name: 'Gia_dinh', rows: ga, widths: [46, 16, 70] }, { name: 'DCF', rows: dc, widths: [40].concat(Array(n + 1).fill(14)), freeze: 3 }, { name: 'BCTC', rows: bc, widths: [22].concat(ps.map(() => 14)), freeze: 2 }, { name: 'Chi_so', rows: cs, widths: [30].concat(ps.map(() => 12)) }];
     if (extra && extra.model && extra.model.valid) {
       const mr = extra.model.intermediates.rows, keys = [['revenue', 'Doanh thu'], ['grossProfit', 'Lợi nhuận gộp'], ['ebit', 'EBIT'], ['intExp', 'Chi phí lãi vay'], ['npat', 'LNST'], ['npatParent', 'LNST cổ đông mẹ'], ['div', 'Cổ tức'], ['cash', 'Tiền'], ['ar', 'Phải thu'], ['inv', 'Hàng tồn kho'], ['ppe', 'TSCĐ + XDCB'], ['assets', 'Tổng tài sản'], ['debt', 'Nợ vay kế hoạch'], ['rev', 'Vay bù đắp'], ['equity', 'VCSH công ty mẹ'], ['le', 'Tổng nguồn vốn'], ['check', 'Kiểm tra cân đối'], ['cfo', 'CFO'], ['cfi', 'CFI'], ['cff', 'CFF'], ['fcff', 'FCFF'], ['fcfe', 'FCFE'], ['eps', 'EPS (đồng)'], ['dps', 'DPS (đồng)']];

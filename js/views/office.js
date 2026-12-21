@@ -237,13 +237,23 @@
     return '<div class="ostats">' + c.map(([v, l, z]) => '<div class="ostat' + (z ? ' zero' : '') + '"><b>' + esc(String(v)) + '</b><span>' + esc(l) + '</span></div>').join('') + '</div>';
   }
 
+  // Lời chào lần đầu (v3.14.0): ẩn bằng nút, nhớ trong prefs.welcomed; hiện lại ở Cài đặt cá nhân
+  function welcome() {
+    if (S.prefs.welcomed) return '';
+    const step = (n, t, d, go, sub, lab) => '<li><span class="wn">' + n + '</span><div><b>' + esc(t) + '</b><small>' + esc(d) + '</small></div><button class="btn' + (n === 1 ? ' pri' : '') + '" data-go="' + go + '"' + (sub ? ' data-sub="' + sub + '"' : '') + '>' + esc(lab) + '</button></li>';
+    return '<section class="card welcome" id="welcome" aria-label="Lời chào"><button class="wx" data-wx="1" aria-label="Ẩn lời chào" title="Ẩn lời chào">×</button><h3>Chào bạn — bắt đầu ở đây nhé!</h3><p>Lần đầu mở trang? Đi theo 3 bước này. Số liệu đang thấy là <b>dữ liệu mẫu (DEMO)</b>, không phải doanh nghiệp thật.</p><ol class="wsteps">' +
+      step(1, 'Đọc Hướng dẫn sử dụng', 'Khoảng 5 phút: trang làm được gì, menu ở đâu, dữ liệu lưu thế nào.', 'guide', null, 'Mở hướng dẫn') +
+      step(2, 'Học cấp tốc 8 buổi', 'Đọc BCTC và phân tích cổ phiếu từ con số không, mỗi buổi có bài tập.', 'learn', 'fast', 'Vào lịch học') +
+      step(3, 'Dán BCTC thật của một doanh nghiệp', 'Copy bảng từ báo cáo tài chính, trang tự tính tỷ số và giải thích.', 'intake', null, 'Dán dữ liệu') +
+      '</ol><p class="tiny"><button class="linkbtn" data-wx="1">Đã hiểu, ẩn lời chào</button> · Muốn xem lại: Cài đặt cá nhân → Lời chào trang chủ. Nút <b>?</b> ở thanh trên luôn mở phần trợ giúp nhanh.</p></section>';
+  }
   NFT.views.office = {
     title: 'Văn phòng',
     render(main, ctx) {
       let sel = DEPTS.find((d) => d.id === ctx.sub && !d.deco) || DEPTS[0];
       const co = cur();
       main.innerHTML = '<div class="vh"><div><h1>Văn phòng NGOC</h1><p>Mỗi phòng ban làm một phần việc. Dữ liệu đi theo dòng: <b>Tiếp nhận → Phân tích → Định giá → Báo cáo</b>; khách hàng cá nhân đi qua <b>Phòng Tư vấn</b>. Bấm vào một phòng để xem bảng công việc.</p></div><span class="badge demo">Thị trường: DEMO</span></div>' +
-        stats() + '<div class="quick">' + [['intake', null, 'Dán BCTC doanh nghiệp', 'Copy bảng KQKD, CĐKT, LCTT → nhận phân tích đầy đủ', 'var(--s3)'], ['intake', 'price', 'Dán lịch sử giá', 'Bảng giá theo ngày → phân tích kỹ thuật, định giá theo giá', 'var(--s1)'], ['intake', 'client', 'Dán hồ sơ khách hàng', 'Thông tin tài chính cá nhân → báo cáo tư vấn', 'var(--up)']].map(([r, sub, l, d, c]) => '<button class="qbtn" style="--dc:' + c + '" data-go="' + r + '"' + (sub ? ' data-sub="' + sub + '"' : '') + '><b>' + esc(l) + '</b><small>' + esc(d) + '</small></button>').join('') + '</div>' +
+        welcome() + (NFT.backup ? NFT.backup.note() : '') + stats() + '<div class="quick">' + [['intake', null, 'Dán BCTC doanh nghiệp', 'Copy bảng KQKD, CĐKT, LCTT → nhận phân tích đầy đủ', 'var(--s3)'], ['intake', 'price', 'Dán lịch sử giá', 'Bảng giá theo ngày → phân tích kỹ thuật, định giá theo giá', 'var(--s1)'], ['intake', 'client', 'Dán hồ sơ khách hàng', 'Thông tin tài chính cá nhân → báo cáo tư vấn', 'var(--up)']].map(([r, sub, l, d, c]) => '<button class="qbtn" style="--dc:' + c + '" data-go="' + r + '"' + (sub ? ' data-sub="' + sub + '"' : '') + '><b>' + esc(l) + '</b><small>' + esc(d) + '</small></button>').join('') + '</div>' +
         '<section class="card"><h3>Dòng công việc cho mã đang theo dõi: ' + esc(co.ticker) + ' <small>' + esc(co.name) + ' · ' + esc(kindL(co)) + '</small></h3>' + pipeline() + '</section>' +
         '<div class="grid" style="margin-top:12px"><section class="card c8 mapcard"><div class="maph"><h3>Sơ đồ văn phòng</h3><span class="busy-pill"><i></i>' + WORK.filter(busy).length + '/' + WORK.length + ' phòng đang có việc của bạn</span></div><div class="mapwrap">' + map() + '<div class="camctl"><button class="camb" data-cam="out" aria-label="Thu nhỏ">−</button><button class="camb" data-cam="in" aria-label="Phóng to">+</button><button class="camb" data-cam="fit">Toàn cảnh</button><button class="camb" data-cam="tags" aria-pressed="true">Tên</button></div></div><p class="tiny maptip">Bấm vào một khu để xem bảng công việc · kéo để di chuyển · vòng vàng = phòng đã có dữ liệu/việc của bạn.</p></section><section class="card c4" id="ofBoard">' + board(sel) + '</section></div>' +
         '<h2 class="sec-h">Tất cả phòng ban</h2><div class="depts">' + WORK.map((d, i) => '<article class="dept" style="--dc:' + d.color + '"><header><span class="ava">' + (i + 1) + '</span><div><b>' + esc(d.name) + '</b><small>' + esc(d.status()) + '</small></div></header><div class="chips">' + d.tasks.map(([l, r, sub]) => '<button class="chip" data-go="' + r + '"' + (sub ? ' data-sub="' + sub + '"' : '') + '>' + esc(l) + '</button>').join('') + '</div></article>').join('') + '</div>' +
@@ -256,6 +266,8 @@
         g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(g.dataset.dept); } });
       });
       bindBoard();
+      const wx = () => { S.setPref('welcomed', true); const w = U.$('#welcome', main); if (w) w.hidden = true; };
+      U.$$('[data-wx]', main).forEach((b) => b.addEventListener('click', wx));
       camera(U.$('.mapwrap', main));
     },
   };

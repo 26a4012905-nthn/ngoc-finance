@@ -24,7 +24,7 @@
         const years = cos[0].periods.map((p) => p.__period);
         const revSum = years.map((_, i) => E.sum(cos.map((c) => (c.periods[i] ? c.periods[i].revenue : 0))));
         const npSum = years.map((_, i) => E.sum(cos.map((c) => (c.periods[i] ? c.periods[i].npatParent : 0))));
-        const data = cos.map((c) => { const a = R.computeAll(c.periods), l = c.periods[c.periods.length - 1], ps = R.perShare(l, c.price); const v = (r) => (r && r.valid ? r.value : null); return { t: c.ticker, rev: l.revenue, g: v(a[a.length - 1].g_revenue), gpm: v(a[a.length - 1].gpm), roe: v(a[a.length - 1].roe), de: v(a[a.length - 1].de), cfo: v(a[a.length - 1].cfoNi), pe: v(ps.pe), pb: v(ps.pb), ev: v(ps.evEbitda), mcap: ps.mcap ? ps.mcap.value : null }; });
+        const data = cos.map((c) => { const a = R.computeAll(c.periods), l = R.latest(c.periods), ps = R.perShare(l, c.price); const v = (r) => (r && r.valid ? r.value : null); return { t: c.ticker, rev: l.revenue, g: v(a[a.length - 1].g_revenue), gpm: v(a[a.length - 1].gpm), roe: v(a[a.length - 1].roe), de: v(a[a.length - 1].de), cfo: v(a[a.length - 1].cfoNi), pe: v(ps.pe), pb: v(ps.pb), ev: v(ps.evEbitda), mcap: ps.mcap ? ps.mcap.value : null }; });
         const tot = E.sum(data.map((d) => d.rev));
         const M = (k) => E.median(data.map((d) => d[k]));
         const range = (k) => { const v = data.map((d) => d[k]).filter(E.isNum); return v.length ? fmt(Math.min(...v), 1) + ' – ' + fmt(Math.max(...v), 1) : 'N/A'; };

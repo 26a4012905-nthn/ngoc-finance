@@ -10,15 +10,17 @@
 
   function peerMultiples(co) {
     const peers = Object.values(S.companies()).filter((x) => x.sector === co.sector && x.ticker !== co.ticker);
-    return peers.map((pc) => { const l = pc.periods[pc.periods.length - 1], ps = R.perShare(l, pc.price); return { t: pc.ticker, pe: ps.pe && ps.pe.valid ? ps.pe.value : null, pb: ps.pb && ps.pb.valid ? ps.pb.value : null, ev: ps.evEbitda && ps.evEbitda.valid ? ps.evEbitda.value : null }; });
+    return peers.map((pc) => { const l = R.latest(pc.periods), ps = R.perShare(l, pc.price); return { t: pc.ticker, pe: ps.pe && ps.pe.valid ? ps.pe.value : null, pb: ps.pb && ps.pb.valid ? ps.pb.value : null, ev: ps.evEbitda && ps.evEbitda.valid ? ps.evEbitda.value : null }; });
   }
   function init(co) {
-    const ps = co.periods, c = ps[ps.length - 1], n = ps.length;
+    // Kỳ quý → dùng chuỗi đã quy về năm (TTM hoặc ×4) để năm cơ sở có doanh thu, lợi nhuận của 12 tháng
+    const ps = R.annualSeries(co.periods), c = ps[ps.length - 1], n = ps.length, qtr = R.isQuarter(c);
     const last3 = ps.slice(-3);
     const ebitM = E.mean(last3.map((p) => R.val(p, 'ebit') / p.revenue));
     const capexP = E.mean(last3.filter((p) => E.isNum(p.capex)).map((p) => p.capex / p.revenue));
     const nwc = V.operatingNWC(c);
-    const hist = n > 1 ? Math.pow(c.revenue / ps[0].revenue, 1 / (n - 1)) - 1 : 0.05;
+    const hc = qtr ? R.histCagr(co.periods, 'revenue') : null;
+    const hist = qtr ? (hc ? hc.value : 0.05) : n > 1 ? Math.pow(c.revenue / ps[0].revenue, 1 / (n - 1)) - 1 : 0.05;
     const g0 = Math.min(Math.max(hist, 0.02), 0.1);
     const debt = c.stDebt + c.ltDebt, avgDebt = n > 1 ? (debt + ps[n - 2].stDebt + ps[n - 2].ltDebt) / 2 : debt;
     const mcap = E.isNum(co.price) ? (co.price * c.shares * 1e6) / 1e9 : null;
@@ -34,7 +36,7 @@
       tax: 0.2, rf: 0.03, beta, betaU: +(beta / (1 + 0.8 * (debt / (mcap || 1)))).toFixed(3), betaMode: 'levered', betaRes, erp: 0.075, crp: 0, kdPre: +((c.interestExp / avgDebt) || 0.07).toFixed(4), wd: mcap ? +(debt / (debt + mcap)).toFixed(3) : 0.3,
       g: 0.03, tvMethod: 'growth', ronic: 0.12, midYear: false,
       bridge: { cash: c.cash + c.stInvest, excessCashPct: 1, nonOp: c.ltInvest, debt, minority: c.minority, preferred: 0, other: 0 },
-      shares: c.shares, dilutive: 0, price: co.price, histCagr: hist,
+      shares: c.shares, dilutive: 0, price: co.price, histCagr: hist, basisTo: c.__period, basisNote: c.__basis ? c.__basis.note + (hc ? ' CAGR doanh thu lịch sử tính trên TTM ' + hc.from + '–' + hc.to + '.' : ' Chưa đủ dữ liệu để tính CAGR lịch sử theo năm: tăng trưởng khởi tạo dùng mặc định 5%.') : '',
       scen: { bear: { growthDelta: -0.04, marginDelta: -0.015, erpDelta: 0.01, gDelta: -0.005, p: '' }, base: { growthDelta: 0, marginDelta: 0, erpDelta: 0, gDelta: 0, p: '' }, bull: { growthDelta: 0.03, marginDelta: 0.01, erpDelta: -0.005, gDelta: 0.005, p: '' } },
       mult: { pe: null, pb: null, ev: null }, weights: { dcf: 60, pe: 20, pb: 0, ev: 20, dcf3: 0, fcfe: 0, ddm: 0, ri: 0, rnav: 0, sotp: 0 }, note: '',
     };
@@ -61,6 +63,7 @@
     const years = Array.from({ length: M.n }, (_, i) => M.baseYear + i + 1);
     const rows = [['growth', 'Tăng trưởng doanh thu'], ['ebitMargin', 'Biên EBIT'], ['daPct', 'Khấu hao / Doanh thu'], ['capexPct', 'CAPEX / Doanh thu'], ['nwcPct', 'Vốn lưu động HĐ / Doanh thu']];
     return '<section class="card c12"><h3>Giả định dự phóng <small>chỉnh như Excel — mô hình tự tính lại · % theo năm</small></h3>' +
+      (M.basisNote ? '<div class="callout"><b>Kỳ gần nhất là quý — năm cơ sở = 12 tháng đến ' + esc(M.basisTo) + '.</b> ' + esc(M.basisNote) + '</div>' : '') +
       '<div class="callout">Giá trị khởi tạo được tính từ lịch sử (biên EBIT bình quân 3 năm, CAPEX/DT bình quân 3 năm, NWC/DT năm cơ sở; tăng trưởng khởi tạo từ CAGR doanh thu lịch sử ' + pct(M.histCagr, 1) + ' giảm dần về 4%). Đây là điểm xuất phát, không phải dự báo — hãy thay bằng giả định có cơ sở (công suất, đơn hàng, giá bán).</div>' +
       '<div class="scroll"><table class="tbl"><thead><tr><th>Giả định (%)</th>' + years.map((y) => '<th class="r">' + y + 'F</th>').join('') + '</tr></thead><tbody>' + rows.map(([r, l]) => '<tr><td>' + l + '</td>' + years.map((_, i) => '<td class="r"><input class="grid-in" id="a_' + r + '_' + i + '" type="number" step="0.1" value="' + +(M[r][i] * 100).toFixed(2) + '" aria-label="' + esc(l + ' ' + years[i]) + '"></td>').join('') + '</tr>').join('') + '</tbody></table></div>' +
       '<div class="form" style="margin-top:10px"><label class="fld"><span>Số năm dự phóng</span><select id="v_n">' + [3, 4, 5, 6, 7, 8, 9, 10].map((x) => '<option' + (x === M.n ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></label>' + U.field('v_tax', 'Thuế suất mô hình', +(M.tax * 100).toFixed(2), { suffix: '%', tip: 'Mặc định 20% (thuế suất TNDN phổ thông) — đối chiếu luật hiện hành và ưu đãi thuế riêng của doanh nghiệp.' }) + '<label class="fld"><span>Quy ước chiết khấu</span><span style="display:flex;gap:6px;align-items:center;height:36px"><input type="checkbox" id="v_mid"' + (M.midYear ? ' checked' : '') + ' style="width:18px;height:18px">Giữa năm (mid-year)</span></label></div></section>' +
@@ -97,7 +100,7 @@
   }
 
   function multiples(M, co) {
-    const c = co.periods[co.periods.length - 1], ps = R.perShare(c, M.price), pm = peerMultiples(co);
+    const c = co.periods[co.periods.length - 1], ps = R.perShare(R.latest(co.periods), M.price), pm = peerMultiples(co);
     const med = (k) => E.median(pm.map((x) => x[k]));
     ['pe', 'pb', 'ev'].forEach((k) => { if (!E.isNum(M.mult[k])) M.mult[k] = E.isNum(med(k)) ? +med(k).toFixed(2) : null; });
     const ebitda = R.val(c, 'ebitda'), nd = R.val(c, 'netDebt');

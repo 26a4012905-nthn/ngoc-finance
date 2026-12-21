@@ -9,7 +9,7 @@
 
   function build(co) {
     const API = NFT.valuationAPI, M = API.model(co), P = API.P2(M), d = V.dcf(P), sm = API.summary(co), ext = NFT.valuationExt.compute(co, M);
-    const ps = co.periods, c = ps[ps.length - 1], all = R.computeAll(ps), a = all[all.length - 1], pss = R.perShare(c, M.price);
+    const ps = co.periods, c = ps[ps.length - 1], all = R.computeAll(ps), a = all[all.length - 1], pss = R.perShare(R.latest(ps), M.price);
     const wf = S.workflow(co.ticker), wn = (i) => { const s = (wf.steps || {})[i]; return s && s.note && s.note.trim() ? s.note.trim() : null; };
     const missing = (i) => ({ missing: 'Chưa có nội dung — bổ sung tại Bước ' + (i + 1) + ' của Quy trình phân tích cổ phiếu.' });
     const note = (i, extra) => (wn(i) ? [{ p: wn(i) }] : [missing(i)]).concat(extra || []);
@@ -45,7 +45,7 @@
     const rk = [['gpm', '%'], ['npm', '%'], ['roe', '%'], ['roic', '%'], ['current', 'x'], ['de', 'x'], ['ndEbitda', 'x'], ['icr', 'x'], ['dio', 'd'], ['dso', 'd'], ['ccc', 'd']];
     add('13. Phân tích chỉ số', [{ table: { head: ['Chỉ số'].concat(yrs), rows: rk.map(([k, u]) => [all[all.length - 1][k].name].concat(all.map((x) => v(x[k], (y) => (u === '%' ? pct(y, 1) : fmt(y, u === 'd' ? 0 : 2)))))) } }, { p: 'Công thức, dữ liệu đầu vào và biến đại diện của từng chỉ số: xem Thư viện công thức và Calculation Trace trong ứng dụng.' }].concat(wn(8) ? [{ p: wn(8) }] : []));
     add('14. Chất lượng lợi nhuận và dòng tiền', [{ table: { head: ['Chỉ tiêu'].concat(yrs), rows: [['CFO/LNST'].concat(all.map((x) => v(x.cfoNi, (y) => fmt(y, 2)))), ['Accrual ratio'].concat(all.map((x) => v(x.accrual, (y) => pct(y, 1)))), ['FCF = CFO − CAPEX (tỷ)'].concat(ps.map((p) => money(R.val(p, 'fcf'))))] } }]);
-    add('15. So sánh cùng ngành', [{ table: { head: ['Mã', 'ROE', 'Biên gộp', 'Nợ vay/VCSH', 'P/E', 'P/B'], rows: peers.map((pc) => { const aa = R.computeAll(pc.periods), l = pc.periods[pc.periods.length - 1], p2 = R.perShare(l, pc.price), z = aa[aa.length - 1]; return [pc.ticker, v(z.roe, (y) => pct(y, 1)), v(z.gpm, (y) => pct(y, 1)), v(z.de, (y) => fmt(y, 2)), v(p2.pe, (y) => fmt(y, 1)), v(p2.pb, (y) => fmt(y, 2))]; }) } }]);
+    add('15. So sánh cùng ngành', [{ table: { head: ['Mã', 'ROE', 'Biên gộp', 'Nợ vay/VCSH', 'P/E', 'P/B'], rows: peers.map((pc) => { const aa = R.computeAll(pc.periods), l = R.latest(pc.periods), p2 = R.perShare(l, pc.price), z = aa[aa.length - 1]; return [pc.ticker, v(z.roe, (y) => pct(y, 1)), v(z.gpm, (y) => pct(y, 1)), v(z.de, (y) => fmt(y, 2)), v(p2.pe, (y) => fmt(y, 1)), v(p2.pb, (y) => fmt(y, 2))]; }) } }]);
     add('16. Triển vọng tăng trưởng', note(10, pf ? [{ table: { head: ['Dự án', 'Trạng thái', 'Thời gian', 'Ảnh hưởng tiềm năng'], rows: pf.projects } }] : []));
     add('17. Investment Catalysts', wn(17) ? [{ p: 'Xem luận điểm đầu tư (Bước 18).' }] : [missing(17)]);
     const mod = ext.mod;

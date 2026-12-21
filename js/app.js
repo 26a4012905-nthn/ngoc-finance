@@ -125,6 +125,8 @@
     if (n) { const o = U.reg[+n.dataset.t]; U.modal(o && (o.name || o.label) ? (o.name || o.label) : 'Truy vết số liệu', U.traceHTML(o)); return; }
     const sm = ev.target.closest('#nav summary');
     if (sm) { ev.preventDefault(); toggleGroup(sm.parentNode); return; }
+    const bk = ev.target.closest('[data-backup]');
+    if (bk && NFT.backup) { NFT.backup.download(); NFT.app.render(); return; }
     const go = ev.target.closest('[data-go]');
     if (go) { if (go.dataset.lid) NFT.learnOpen = go.dataset.lid; if (go.closest('#modal')) U.closeModal(); App.go(go.dataset.go, go.dataset.sub); return; }
     const off = ev.target.closest('.nav-i.off');

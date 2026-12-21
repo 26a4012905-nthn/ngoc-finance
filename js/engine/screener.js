@@ -30,7 +30,7 @@
     const shares = item.co ? item.co.periods[item.co.periods.length - 1].shares : item.shares;
     if (isNum(m.price) && isNum(shares)) m.mcap = (m.price * shares * 1e6) / 1e9;
     if (item.co) {
-      const ps = item.co.periods, c = ps[ps.length - 1], all = R.computeAll(ps), a = all[all.length - 1], pss = R.perShare(c, m.price);
+      const ps = item.co.periods, c = R.latest(ps), all = R.computeAll(ps), a = all[all.length - 1], pss = R.perShare(c, m.price);
       const val = (r) => (r && r.valid ? r.value : null);
       Object.assign(m, { revenue: c.revenue, npat: c.npatParent, gRev: val(a.g_revenue), gNpat: val(a.g_npat), roe: val(a.roe), roic: val(a.roic), gpm: val(a.gpm), npm: val(a.npm), cfoNi: val(a.cfoNi), accrual: val(a.accrual), de: val(a.de), ndEbitda: val(a.ndEbitda), icr: val(a.icr), current: val(a.current), fcf: isNum(c.cfo) && isNum(c.capex) ? c.cfo - c.capex : null });
       if (pss.pe) { m.pe = val(pss.pe); m.pb = val(pss.pb); m.evEbitda = val(pss.evEbitda); m.divYield = val(pss.divYield); }

@@ -187,7 +187,7 @@
       st.tab = SUBS.includes(ctx.sub) ? ctx.sub : 'fs';
       const tabs = [['fs', 'Báo cáo tài chính'], ['price', 'Lịch sử giá'], ['client', 'Hồ sơ khách hàng'], ['guide', 'Hướng dẫn & từ điển']];
       const body = { fs: viewFS, price: viewPrice, client: viewClient, guide: viewGuide }[st.tab]();
-      main.innerHTML = '<div class="vh dept-h"><div><span class="dept-tag" style="--dc:var(--s3)">Phòng Tiếp nhận dữ liệu</span><h1>Dán dữ liệu — nhận phân tích</h1><p>Copy bảng báo cáo tài chính, lịch sử giá hoặc thông tin khách hàng rồi dán vào đây. Hệ thống tự nhận diện, kiểm tra cân đối, ghi rõ từng con số lấy từ đâu, rồi chuyển sang các phòng phân tích.</p></div></div>' +
+      main.innerHTML = '<div class="vh dept-h"><div><span class="dept-tag" style="--dc:var(--s3)">Phòng Tiếp nhận dữ liệu</span><h1>Dán dữ liệu — nhận phân tích</h1><p>Copy bảng báo cáo tài chính, lịch sử giá hoặc thông tin khách hàng rồi dán vào đây. Hệ thống tự nhận diện, kiểm tra cân đối, ghi rõ từng con số lấy từ đâu, rồi chuyển sang các phòng phân tích.</p></div></div>' + (NFT.backup ? NFT.backup.note() : '') +
         '<nav class="tabs">' + tabs.map(([k, l]) => '<button class="' + (k === st.tab ? 'on' : '') + '" data-it="' + k + '">' + l + '</button>').join('') + '</nav>' + body;
       U.$$('[data-it]', main).forEach((b) => b.addEventListener('click', () => { NFT.app.sub = b.dataset.it === 'fs' ? null : b.dataset.it; NFT.app.render(); }));
       U.$$('[data-nx]', main).forEach((b) => b.addEventListener('click', () => { const t = b.dataset.tk; if (S.company(t)) NFT.app.setTicker(t); if (b.dataset.nx === 'technical') NFT.app.taTicker = t; if (b.dataset.learn) learnMode(); NFT.app.go(b.dataset.nx, b.dataset.nsub); }));

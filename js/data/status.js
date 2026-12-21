@@ -106,6 +106,8 @@
       ['Học cấp tốc 8 buổi (v3.11.0): 8 buổi chính + 2 mở rộng ghép bài học, thực hành trên trang, bài tập BCTC theo mức và câu hỏi cho mã học tập; đánh dấu xong từng buổi; tải phiếu phân tích (Word)', 'done'],
       ['Lộ trình học v3.12.0: 44 bài — thêm quản trị rủi ro tín dụng – lãi suất – tỷ giá, tái cấu trúc – M&A – phục hồi, phá sản, điểm hòa vốn – đòn bẩy – EBIT – EPS, dự báo BCTC – kế hoạch tài chính (engine corpfin2.js, 8 công cụ tính mới)', 'done'],
       ['Hướng dẫn sử dụng (v3.13.0): bắt đầu nhanh, bản đồ menu, 7 việc thường gặp có nút mở đúng màn hình, dữ liệu lưu ở đâu, đọc số, thanh công cụ, câu hỏi thường gặp; tải bản Word', 'done'],
+      ['Tỷ số khi BCTC theo quý (v3.14.0, Engine 1.10.0): tỷ số trộn dòng/số dư dùng TTM (cộng 4 quý) hoặc ×4 kèm cảnh báo; EPS, P/E, sàng lọc, năm cơ sở DCF/mô hình 3 báo cáo dùng TTM; tăng trưởng so với cùng quý năm trước; truy vết ghi từng quý', 'done', 'tests/quarter.test.js 7 nhóm tính tay; audit.test.js không đổi'],
+      ['Nhắc sao lưu và lời chào lần đầu (v3.14.0): dòng "Nhớ sao lưu dữ liệu" kèm lần sao lưu gần nhất sau khi nhập dữ liệu; thẻ "Bắt đầu ở đây" ở Văn phòng (ẩn/hiện lại)', 'done', 'Kiểm tra trình duyệt 1400 sáng và 390 tối; smoke test'],
       ['Giao diện dễ thương kiểu website cá nhân (v3.11.0): bảng màu pastel sáng/tối, phông Nunito và Baloo 2, logo heo đất SVG, thẻ/nút/tab bo tròn — không đổi chức năng', 'done'],
       ['Quản lý nguồn dữ liệu (trạng thái thật từng adapter), nhật ký cập nhật, cài đặt cá nhân; sao lưu/khôi phục dữ liệu trình duyệt ra tệp JSON', 'done'],
       ['Trợ lý AI (RAG), thư viện báo cáo, nhật ký đầu tư, watchlist, cảnh báo', 'todo', 'Cần backend để bảo vệ API key'],

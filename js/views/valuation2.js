@@ -9,7 +9,7 @@
 
   function st(co, M) {
     if (!ST[co.ticker]) {
-      const c = co.periods[co.periods.length - 1], A = E.model.defaults(co), dps0 = c.dividendsPaid > 0 ? (c.dividendsPaid * 1e9) / (c.shares * 1e6) : 0;
+      const c = E.ratios.latest(co.periods), A = E.model.defaults(co), dps0 = c.dividendsPaid > 0 ? (c.dividendsPaid * 1e9) / (c.shares * 1e6) : 0;
       ST[co.ticker] = {
         A, gF: M.g, nonOpOn: true, riG: 0,
         ddm: { mode: 'model', g: M.g, d0: +dps0.toFixed(0), g1: 0.08, n1: 3, n2: 3, gT: M.g },
@@ -52,9 +52,9 @@
   const keLine = (K) => '<p class="tiny">Ke (CAPM, dùng chung tham số ở tab DCF): ' + (K.res && K.res.valid ? U.num(K.res) : 'N/A') + (K.wacc ? ' · WACC ' + pct(K.wacc) : '') + '</p>';
 
   function renderModel(co, M, C) {
-    const s = C.s, A = s.A, mod = C.mod, n = A.years, base = co.periods[co.periods.length - 1];
+    const s = C.s, A = s.A, mod = C.mod, n = A.years, base = E.ratios.latest(co.periods);
     const yrs = Array.from({ length: n }, (_, i) => A.baseYear + i + 1);
-    let h = '<div class="grid"><section class="card c12"><h3>Giả định mô hình 3 báo cáo <small>dự phóng theo yếu tố kinh doanh · chỉnh như Excel</small></h3><div class="callout">Giá trị khởi tạo lấy từ lịch sử (biên gộp và chi phí bình quân 3 năm, số ngày vốn lưu động và tỷ lệ khấu hao năm ' + A.baseYear + ', tỷ lệ chi trả cổ tức năm gần nhất). Hãy thay bằng giả định có cơ sở.</div>' +
+    let h = '<div class="grid"><section class="card c12"><h3>Giả định mô hình 3 báo cáo <small>dự phóng theo yếu tố kinh doanh · chỉnh như Excel</small></h3>' + (A.basisNote ? '<div class="callout"><b>Kỳ gần nhất là quý — năm cơ sở = 12 tháng đến ' + esc(co.periods[co.periods.length - 1].__period) + '.</b> ' + esc(A.basisNote) + '</div>' : '') + '<div class="callout">Giá trị khởi tạo lấy từ lịch sử (biên gộp và chi phí bình quân 3 năm, số ngày vốn lưu động và tỷ lệ khấu hao năm ' + A.baseYear + ', tỷ lệ chi trả cổ tức năm gần nhất). Hãy thay bằng giả định có cơ sở.</div>' +
       '<div class="form" style="margin-bottom:8px"><label class="fld"><span>Số năm dự phóng</span><select id="m3n">' + [3, 4, 5, 6, 7, 8, 9, 10].map((x) => '<option' + (x === n ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></label>' + U.field('m3min', 'Tiền tối thiểu / DT', +(A.minCashPct * 100).toFixed(2), { suffix: '%', tip: 'Thiếu tiền sẽ tự vay bù đắp (revolver).' }) + U.field('m3mino', 'Tỷ lệ LNST thuộc CĐ không kiểm soát', +(A.minorityShare * 100).toFixed(2), { suffix: '%' }) + '</div>' +
       tbl(['Giả định'].concat(yrs.map((y) => y + 'F')), ROWS_A.map(([k, l, u]) => tr(l, yrs.map((_, i) => '<input class="grid-in" type="number" step="' + (u === 'ngày' ? 1 : u === 'tỷ' ? 10 : 0.1) + '" id="m3_' + k + '_' + i + '" value="' + (u === '%' ? +(A[k][i] * 100).toFixed(2) : +(+A[k][i]).toFixed(2)) + '" aria-label="' + esc(l + ' ' + yrs[i]) + '">')))) + '</section>';
     if (!mod.intermediates || !mod.intermediates.rows) return h + '<section class="card c12"><div class="callout">' + esc(mod.warnings.join(' ')) + '</div></section></div>';

@@ -23,13 +23,70 @@
   const val = (c, key) => (key in DERIVED ? DERIVED[key].f(c) : c[key]);
   const lab = (key, label) => label || (DERIVED[key] && DERIVED[key].label) || key;
 
+  /* ---- Kỳ quý → quy về năm (Engine 1.10.0) ----
+   * Tỷ số trộn khoản mục dòng (doanh thu, lợi nhuận, dòng tiền: phát sinh trong kỳ) với khoản mục số dư
+   * (tài sản, VCSH, tồn kho: tại một thời điểm) chỉ so sánh được khi dòng là số của cả năm.
+   * Kỳ quý: cộng 4 quý liên tiếp gần nhất (TTM); chưa đủ 4 quý → nhân 4 kèm cảnh báo mùa vụ.
+   * Số dư bình quân dùng cùng khoảng thời gian: TTM → quý cùng kỳ năm trước và quý này; ×4 → quý trước và quý này. */
+  const FLOWS = ['revenue', 'cogs', 'grossProfit', 'sellingExp', 'adminExp', 'finIncome', 'interestExp', 'finExp', 'otherNet', 'pbt', 'tax', 'npat', 'npatParent', 'npatMinority', 'da', 'cfo', 'capex', 'cfi', 'cff', 'dividendsPaid'];
+  const FLOW_DERIVED = ['ebit', 'ebitda', 'fcf'];
+  // Tỷ số trộn dòng / số dư → tính trên cơ sở năm khi kỳ là quý
+  const MIX = ['roa', 'roe', 'roic', 'ocfRatio', 'ndEbitda', 'assetTurn', 'faTurn', 'invTurn', 'dio', 'dso', 'dpo', 'accrual'];
+  function qIndex(per) { const m = /^(\d{4})Q([1-4])$/i.exec(String(per == null ? '' : per).trim()); return m ? +m[1] * 4 + (+m[2] - 1) : null; }
+  const isQuarter = (c) => !!c && qIndex(c.__period) !== null;
+  function basisAt(periods, i) {
+    const c = periods[i], prev = i > 0 ? periods[i - 1] : null, qi = c ? qIndex(c.__period) : null;
+    if (qi === null) return { c, p: prev, mode: 'year' };
+    const back = (k) => (i - k >= 0 && qIndex(periods[i - k].__period) === qi - k ? periods[i - k] : null);
+    const o = Object.assign({}, c), parts = {};
+    let mode, p, note, from = c.__period;
+    if (back(1) && back(2) && back(3)) {
+      const win = [back(3), back(2), back(1), c];
+      mode = 'ttm'; from = win[0].__period; p = back(4);
+      FLOWS.forEach((k) => { const vs = win.map((x) => x[k]); parts[k] = vs; o[k] = vs.every(isNum) ? vs.reduce((a, x) => a + x, 0) : null; });
+      note = 'Dữ liệu quý: khoản mục dòng (doanh thu, giá vốn, lợi nhuận, dòng tiền) là tổng 4 quý gần nhất (TTM ' + from + '–' + c.__period + ') để quy về năm; số dư ' + (p ? 'bình quân giữa ' + p.__period + ' và ' + c.__period + ' (cùng 12 tháng).' : 'lấy cuối kỳ vì chưa có quý cùng kỳ năm trước.');
+    } else {
+      mode = 'x4'; p = back(1);
+      FLOWS.forEach((k) => { parts[k] = [c[k]]; o[k] = isNum(c[k]) ? c[k] * 4 : null; });
+      note = 'Dữ liệu quý chưa đủ 4 quý liên tiếp: khoản mục dòng của ' + c.__period + ' được nhân 4 để quy về năm (giả định các quý như nhau) — sai lệch nếu doanh nghiệp có tính mùa vụ. Nhập đủ 4 quý liên tiếp để dùng TTM.';
+    }
+    o.__basis = { mode, tag: mode === 'ttm' ? 'TTM' : 'quý × 4', note, from, to: c.__period, open: p ? p.__period : null, parts };
+    return { c: o, p, mode, note };
+  }
+  function basisHow(L, B, key, v) {
+    if (!B.parts[key]) return L + ' tính từ các khoản mục đã quy về năm = ' + fmt(v);
+    return B.mode === 'ttm' ? L + ' = ' + B.parts[key].map((x) => fmt(x)).join(' + ') + ' = ' + fmt(v) : L + ' = ' + fmt(B.parts[key][0]) + ' × 4 = ' + fmt(v);
+  }
+  // Kỳ cuối cùng trên cơ sở năm (dùng cho EPS, P/E, EV/EBITDA, sàng lọc, định giá)
+  const latest = (periods) => (periods && periods.length ? basisAt(periods, periods.length - 1).c : null);
+  const annualSeries = (periods) => (periods || []).map((_, i) => basisAt(periods, i).c);
+  // Số năm giữa hai kỳ (kỳ quý tính theo số quý / 4)
+  function spanYears(a, b) {
+    const qa = qIndex(a && a.__period), qb = qIndex(b && b.__period);
+    if (qa !== null && qb !== null) return (qb - qa) / 4;
+    if (qa === null && qb === null && a && b) return b.__year - a.__year;
+    return null;
+  }
+  // Tăng trưởng kép lịch sử trên cơ sở năm: kỳ đầu là năm hoặc TTM đầu tiên; cần ít nhất 1 năm
+  function histCagr(periods, key) {
+    const ps = annualSeries(periods), n = ps.length;
+    if (n < 2) return null;
+    const f = ps.findIndex((x) => !x.__basis || x.__basis.mode === 'ttm');
+    if (f < 0) return null;
+    const y = spanYears(ps[f], ps[n - 1]), a = ps[f][key], b = ps[n - 1][key];
+    if (!isNum(y) || y < 1 || !isNum(a) || !isNum(b) || a <= 0 || b <= 0) return null;
+    return { value: Math.pow(b / a, 1 / y) - 1, years: y, from: ps[f].__period, to: ps[n - 1].__period };
+  }
+
   // Toán hạng: một khoản mục cuối kỳ
   function item(key, label) {
     return (c) => {
-      const v = val(c, key);
-      const parts = [inp(lab(key, label), v, U, c.__src)];
-      const def = DERIVED[key] ? [DERIVED[key].def] : [];
-      return { label: lab(key, label), v, parts, how: def, warn: [] };
+      const v = val(c, key), B = c.__basis, fl = !!B && (FLOWS.includes(key) || FLOW_DERIVED.includes(key));
+      const L = lab(key, label) + (fl ? ' (' + B.tag + ')' : '');
+      const parts = [inp(L, v, U, c.__src)];
+      const how = DERIVED[key] ? [DERIVED[key].def] : [];
+      if (fl && B.parts[key]) how.push(basisHow(L, B, key, v));
+      return { label: L, v, parts, how, warn: [] };
     };
   }
   // Toán hạng: bình quân đầu kỳ và cuối kỳ; thiếu đầu kỳ → dùng cuối kỳ và cảnh báo (biến đại diện)
@@ -48,12 +105,13 @@
     const base = { name: def.name, en: def.en, key: def.key, unit: def.unit, formula: def.formula, method: def.method || '', meta: def, period: c.__period };
     const n = def.num(c, p), d = def.den(c, p);
     const inputs = n.parts.concat(d.parts);
-    const warns = n.warn.concat(d.warn).concat(def.note ? [def.note] : []);
+    const B = c.__basis, warns = (B ? [B.note] : []).concat(n.warn, d.warn, def.note ? [def.note] : []);
+    if (B) base.basis = B.mode;
     if (!isNum(n.v) || !isNum(d.v)) return fail(Object.assign(base, { inputs, warnings: warns }), 'Chưa có dữ liệu: thiếu ' + (!isNum(n.v) ? n.label : d.label) + '.');
     if (d.v === 0) return fail(Object.assign(base, { inputs, warnings: warns }), 'Mẫu số (' + d.label + ') bằng 0: tỷ số không xác định.');
     if (def.posDen && d.v < 0) return fail(Object.assign(base, { inputs, warnings: warns }), d.label + ' âm (' + fmt(d.v) + '): tỷ số không có ý nghĩa kinh tế, không hiển thị.');
     let v = n.v / d.v, last;
-    const steps = [].concat(n.how, d.how);
+    const steps = (B ? ['Quy về năm: ' + B.note] : []).concat(n.how, d.how);
     if (def.unit === '%') last = def.name + ' = ' + fmt(n.v) + ' / ' + fmt(d.v) + ' = ' + pct(v);
     else last = def.name + ' = ' + fmt(n.v) + ' / ' + fmt(d.v) + ' = ' + fmt(v) + (def.unit ? ' ' + def.unit : '');
     if (def.mult) { const v2 = v * def.mult; last += ' ; × ' + def.mult + ' = ' + fmt(v2); v = v2; }
@@ -123,6 +181,11 @@
 
   function growth(key, label, c, p) {
     const base = { name: 'Tăng trưởng ' + label, en: label + ' growth (YoY)', key: 'g_' + key, unit: '%', formula: '(Kỳ này − Kỳ trước) / |Kỳ trước|', period: c.__period, meta: { group: 'Tăng trưởng', meaning: 'Tốc độ thay đổi so với cùng kỳ năm trước.', limits: 'Kỳ gốc âm hoặc rất nhỏ làm tỷ lệ tăng trưởng mất ý nghĩa.' } };
+    const qc = qIndex(c.__period), qp = p ? qIndex(p.__period) : null;
+    if ((qc !== null || qp !== null) && !(qc !== null && qp === qc - 4)) {
+      const why = qc !== null ? 'Dữ liệu quý: cần quý cùng kỳ năm trước (' + (Math.floor(qc / 4) - 1) + 'Q' + ((qc % 4) + 1) + ') để so sánh; không so với quý liền trước vì doanh thu, lợi nhuận theo quý có tính mùa vụ.' : 'Kỳ trước là quý, kỳ này là năm: không so sánh trực tiếp được.';
+      return fail(Object.assign(base, { inputs: [inp(label + ' ' + c.__period, val(c, key), U, c.__src)] }), why);
+    }
     const vc = val(c, key), vp = p ? val(p, key) : null;
     const inputs = [inp(label + ' ' + c.__period, vc, U, c.__src), inp(label + ' ' + (p ? p.__period : 'kỳ trước'), vp, U, p ? p.__src : '')];
     if (!isNum(vc) || !isNum(vp)) return fail(Object.assign(base, { inputs }), 'Thiếu dữ liệu kỳ trước.');
@@ -160,25 +223,39 @@
       const dps = isNum(c.dividendsPaid) && isNum(sh) && sh > 0 ? (c.dividendsPaid * 1e9) / (sh * 1e6) : null;
       out.divYield = isNum(dps) ? result({ name: 'Tỷ suất cổ tức', en: 'Dividend Yield', unit: '%', formula: 'Cổ tức tiền mặt/cp đã trả trong kỳ / Giá', value: dps / price, inputs: [inp('Cổ tức đã trả', c.dividendsPaid, U, src), inp('Số cổ phiếu', sh, 'triệu cp'), pIn], steps: ['DPS ≈ ' + fmt(c.dividendsPaid) + ' tỷ × 10⁹ / (' + fmt(sh) + ' triệu × 10⁶) = ' + fmt(dps, 0) + ' đồng', 'Tỷ suất = ' + fmt(dps, 0) + ' / ' + fmt(price, 0) + ' = ' + pct(dps / price)], warnings: ['DPS ước tính từ tiền cổ tức đã trả trên BCLCTT, có thể gồm cổ tức trả cho CĐ không kiểm soát.'] }) : fail({ name: 'Tỷ suất cổ tức', unit: '%' }, 'Thiếu dữ liệu cổ tức.');
     }
+    const B = c.__basis;
+    if (B) {
+      const keyOf = { eps: 'npatParent', divYield: 'dividendsPaid' };
+      ['eps', 'pe', 'evEbitda', 'divYield'].forEach((k) => {
+        const r = out[k];
+        if (!r) return;
+        r.name += ' (' + B.tag + ')';
+        r.warnings = [B.note].concat(r.warnings || []);
+        if (r.valid && keyOf[k]) r.steps = [basisHow(k === 'eps' ? 'LNST cổ đông công ty mẹ (' + B.tag + ')' : 'Cổ tức đã trả (' + B.tag + ')', B, keyOf[k], c[keyOf[k]])].concat(r.steps || []);
+        (r.inputs || []).forEach((x) => { if (/^LNST|^Cổ tức|^EBITDA/.test(x.label) && x.label.indexOf(B.tag) < 0) x.label += ' (' + B.tag + ')'; });
+      });
+    }
     return out;
   }
 
   function computeAll(periods) {
     // periods: mảng theo thời gian tăng dần
+    // Kỳ quý: tỷ số trộn dòng/số dư, CCC và DuPont tính trên cơ sở năm (basisAt); tăng trưởng so với cùng kỳ năm trước
     return periods.map((c, i) => {
-      const p = i > 0 ? periods[i - 1] : null;
+      const p = i > 0 ? periods[i - 1] : null, B = basisAt(periods, i), q = B.mode !== 'year';
       const r = {};
-      DEFS.forEach((d) => (r[d.key] = makeRatio(d, c, p)));
-      r.ccc = ccc(c, p);
-      r.dupont = dupont(c, p);
-      r.g_revenue = growth('revenue', 'doanh thu', c, p);
-      r.g_npat = growth('npatParent', 'LNST cổ đông mẹ', c, p);
-      r.g_assets = growth('totalAssets', 'tổng tài sản', c, p);
+      DEFS.forEach((d) => (r[d.key] = q && MIX.includes(d.key) ? makeRatio(d, B.c, B.p) : makeRatio(d, c, p)));
+      r.ccc = q ? ccc(B.c, B.p) : ccc(c, p);
+      r.dupont = q ? dupont(B.c, B.p) : dupont(c, p);
+      const qc = qIndex(c.__period), py = qc === null ? p : periods.find((x) => qIndex(x.__period) === qc - 4) || p;
+      r.g_revenue = growth('revenue', 'doanh thu', c, py);
+      r.g_npat = growth('npatParent', 'LNST cổ đông mẹ', c, py);
+      r.g_assets = growth('totalAssets', 'tổng tài sản', c, py);
       return r;
     });
   }
   const GROUPS = ['Khả năng sinh lời', 'Khả năng thanh toán', 'Cơ cấu vốn và đòn bẩy', 'Hiệu quả hoạt động', 'Tăng trưởng', 'Chất lượng lợi nhuận'];
   const ORDER = DEFS.map((d) => d.key).concat(['ccc', 'dupont', 'g_revenue', 'g_npat', 'g_assets']);
 
-  E.ratios = { DEFS, DERIVED, GROUPS, ORDER, val, computeRatio, computeAll, growth, cagr, perShare, ccc, dupont };
+  E.ratios = { DEFS, DERIVED, GROUPS, ORDER, MIX, FLOWS, val, computeRatio, computeAll, growth, cagr, perShare, ccc, dupont, qIndex, isQuarter, basisAt, latest, annualSeries, spanYears, histCagr };
 })(typeof window !== 'undefined' ? window : globalThis);

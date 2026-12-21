@@ -7,7 +7,7 @@
   'use strict';
   const NFT = (G.NFT = G.NFT || {});
   const E = (NFT.engine = NFT.engine || {});
-  E.VERSION = '1.9.0';
+  E.VERSION = '1.10.0';
 
   const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
   const cache = {};

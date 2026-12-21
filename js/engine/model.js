@@ -9,16 +9,19 @@
   const { isNum, fmt, pct, result, fail, inp, mean } = E;
   const KEYS = ['growth', 'gm', 'opex', 'dso', 'dio', 'dpo', 'ocaPct', 'oclPct', 'capexPct', 'depRate', 'netBorrow', 'rate', 'cashYield', 'tax', 'payout'];
 
+  // Kỳ quý → chuỗi đã quy về năm (E.ratios.annualSeries: TTM hoặc ×4); kỳ năm giữ nguyên
+  const annual = (ps) => (E.ratios && E.ratios.annualSeries ? E.ratios.annualSeries(ps) : ps);
   function defaults(co) {
-    const ps = co.periods, n = ps.length, c = ps[n - 1], p = n > 1 ? ps[n - 2] : null;
+    const ps = annual(co.periods), n = ps.length, c = ps[n - 1], p = n > 1 ? ps[n - 2] : null, qtr = !!c.__basis;
     const last3 = ps.slice(-3);
     const m = (f) => mean(last3.map(f).filter(isNum));
-    const hist = n > 1 ? Math.pow(c.revenue / ps[0].revenue, 1 / (n - 1)) - 1 : 0.06;
+    const hc = qtr ? E.ratios.histCagr(co.periods, 'revenue') : null;
+    const hist = qtr ? (hc ? hc.value : 0.06) : n > 1 ? Math.pow(c.revenue / ps[0].revenue, 1 / (n - 1)) - 1 : 0.06;
     const g0 = Math.min(Math.max(hist, 0.02), 0.12);
     const debt = (x) => (x.stDebt || 0) + (x.ltDebt || 0);
     const r = (v, d) => +(+v).toFixed(d);
     const A = {
-      years: 5, baseYear: c.__year,
+      years: 5, baseYear: c.__year, basisNote: qtr ? c.__basis.note : '',
       growth: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => r(g0 - ((g0 - 0.04) * Math.min(i, 4)) / 4, 4)),
       gm: Array(10).fill(r(m((x) => x.grossProfit / x.revenue), 4)),
       opex: Array(10).fill(r(m((x) => (x.sellingExp + x.adminExp) / x.revenue), 4)),
@@ -41,7 +44,7 @@
   }
 
   function threeStatement(co, A) {
-    const c = co.periods[co.periods.length - 1];
+    const ps0 = annual(co.periods), c = ps0[ps0.length - 1];
     const n = Math.max(3, Math.min(10, Math.round(A.years || 5)));
     const base = { name: 'Mô hình 3 báo cáo tài chính', en: 'Three-Statement Financial Model', unit: 'tỷ đồng', formula: 'KQKD → LNST → VCSH; LCTT → Tiền; CĐKT: Tổng tài sản = Nợ phải trả + VCSH + Lợi ích CĐKKS' };
     if (!isNum(c.revenue) || c.revenue <= 0) return fail(base, 'Thiếu doanh thu năm cơ sở.');
@@ -53,7 +56,7 @@
     b.assets = b.cash + b.stInv + b.ar + b.inv + b.oca + b.ppe + b.lti + b.onca;
     b.le = b.ap + b.ocl + b.debt + b.rev + b.oncl + b.equity + b.minority;
     const baseDiff = b.assets - b.le;
-    const warns = [], steps = [];
+    const warns = c.__basis ? [c.__basis.note + ' Năm cơ sở = 12 tháng đến ' + c.__period + '.'] : [], steps = [];
     if (Math.abs(baseDiff) > 0.5) warns.push('CĐKT năm cơ sở lệch ' + fmt(baseDiff) + ' tỷ (tổng tài sản − nguồn vốn): chênh lệch được giữ nguyên qua các năm dự phóng — kiểm tra dữ liệu gốc.');
     const a = (k, i) => (Array.isArray(A[k]) ? A[k][i] : A[k]);
     const rows = [];

@@ -47,6 +47,7 @@
         '<b>Mở bằng link Claude</b>: dữ liệu còn được lưu thêm vào tài khoản Claude của bạn, mở lại link ở máy khác vẫn còn (ô "Lưu dữ liệu" trên thanh công cụ ghi "Đã lưu vào tài khoản").',
         '<b>Trang web công khai</b> và link Claude là hai nơi lưu riêng: dữ liệu nhập ở nơi này không tự sang nơi kia. Muốn chuyển, dùng sao lưu rồi khôi phục.',
         '<b>Sao lưu</b>: Cài đặt cá nhân → "Tải bản sao lưu (.json)". <b>Khôi phục</b>: "Khôi phục từ tệp sao lưu". Nên sao lưu định kỳ.',
+        'Sau khi bạn nhập dữ liệu hoặc lưu định giá, trang Văn phòng và Phòng Tiếp nhận hiện dòng nhắc <b>"Nhớ sao lưu dữ liệu"</b> kèm <b>lần sao lưu gần nhất</b>; bấm "Tải bản sao lưu (.json)" ngay ở đó. Dòng nhắc tự ẩn khi đã sao lưu.',
         '<b>Hồ sơ khách hàng</b> không bao giờ được lưu tự động; chỉ lưu khi bạn tự tải tệp mã hóa .nftc. Đừng gửi tệp này kèm mật khẩu qua cùng một kênh.',
         'Cập nhật phiên bản trang không xóa dữ liệu bạn đã nhập.'],
       go: [['Cài đặt cá nhân (sao lưu)', 'prefs', null], ['Nhật ký cập nhật', 'log', null]] },
@@ -57,6 +58,7 @@
         '<b>Nhãn nguồn</b>: DEMO là dữ liệu mẫu; dữ liệu bạn dán ghi nguồn của bạn.',
         '<b>Cách viết số</b> theo kiểu Việt Nam: dấu phẩy là phần thập phân, dấu chấm phân cách hàng nghìn (12,5% ; 1.250.000).',
         '<b>Đơn vị tiền</b> (Tỷ / Triệu / Nghìn / Đồng) chỉ đổi cách hiển thị, không đổi kết quả tính.',
+        '<b>BCTC theo quý</b>: ROE, ROA, vòng quay, số ngày phải thu/tồn kho, EPS, P/E… dùng doanh thu, lợi nhuận <b>cộng 4 quý gần nhất (TTM)</b> để so sánh được với số năm; chưa đủ 4 quý liên tiếp thì nhân 4 và có cảnh báo. Tăng trưởng theo quý so với cùng quý năm trước. Biên lợi nhuận là số của riêng quý.',
         'Kết quả định giá là <b>ước tính có điều kiện</b>, phụ thuộc giả định. Trang không đưa khuyến nghị mua, bán và không dự đoán chắc chắn giá.'],
       go: [['Thư viện công thức', 'formulas', null]] },
 
@@ -76,6 +78,7 @@
         ['Link Claude và trang web công khai khác nhau thế nào?', 'Cùng chức năng. Link Claude lưu thêm dữ liệu vào tài khoản Claude. Trang web công khai chỉ lưu trên máy đang dùng; ai có đường link mới mở được và trang đã chặn công cụ tìm kiếm.'],
         ['Tôi dán BCTC nhưng trang báo lỗi hoặc thiếu khoản mục?', 'Xem "Hướng dẫn dán dữ liệu": cách copy đúng bảng, từ điển tên khoản mục, đơn vị. Trước khi nhập có thể lọc thủ công (bỏ tick hàng, cột không cần). Nếu bảng không cân đối, trang sẽ báo để bạn kiểm tra lại số.'],
         ['Làm sao để bài học mới hoặc tài liệu mới xuất hiện trên trang?', 'Gửi tài liệu cho Claude Code để bổ sung vào lộ trình (nội dung được viết lại, không sao chép). Bản Claude miễn phí vẫn đọc và giải thích tài liệu được, nhưng việc sửa trang web thường cần gói có Claude Code.'],
+        ['Vì sao ROE theo quý không bằng lợi nhuận quý chia vốn chủ?', 'Vì lợi nhuận một quý chỉ bằng khoảng 1/4 năm. Để so sánh được với số năm, trang cộng lợi nhuận 4 quý gần nhất (TTM). Bấm vào số ROE để xem từng quý được cộng.'],
         ['Gặp lỗi thì làm gì?', 'Chụp màn hình, ghi lại các bước vừa làm và gửi cho Claude. Trước khi thử cách khác, nên tải bản sao lưu ở Cài đặt cá nhân.']],
       go: [['Hướng dẫn dán dữ liệu', 'intake', 'guide']] },
   ];
