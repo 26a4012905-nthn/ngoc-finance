@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://26a4012905-nthn.github.io/ngoc-finance/sitemap.xml
