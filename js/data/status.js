@@ -104,6 +104,7 @@
       ['Lộ trình học v3.9.0: 32 bài — thêm ký quỹ và bán khống (có máy tính), UPCoM–OTC và giao dịch đặc biệt, lý thuyết Dow và mô hình giá; 8 nguyên tắc đạo đức VASB', 'done'],
       ['Lộ trình học v3.10.0: 40 bài, 9 học phần — thêm cơ cấu vốn – cổ tức (giá điều chỉnh không hưởng quyền), định giá khởi nghiệp (VC), quỹ – ETF – hưu trí, phân bổ tài sản, tài chính hành vi (2 bài), học phần Phái sinh (HĐTL VN30, quyền chọn, chứng quyền); KRX, Treynor/Jensen/M², kiểm định t; 15 máy tính mới', 'done'],
       ['Học cấp tốc 8 buổi (v3.11.0): 8 buổi chính + 2 mở rộng ghép bài học, thực hành trên trang, bài tập BCTC theo mức và câu hỏi cho mã học tập; đánh dấu xong từng buổi; tải phiếu phân tích (Word)', 'done'],
+      ['Lộ trình học v3.12.0: 44 bài — thêm quản trị rủi ro tín dụng – lãi suất – tỷ giá, tái cấu trúc – M&A – phục hồi, phá sản, điểm hòa vốn – đòn bẩy – EBIT – EPS, dự báo BCTC – kế hoạch tài chính (engine corpfin2.js, 8 công cụ tính mới)', 'done'],
       ['Giao diện dễ thương kiểu website cá nhân (v3.11.0): bảng màu pastel sáng/tối, phông Nunito và Baloo 2, logo heo đất SVG, thẻ/nút/tab bo tròn — không đổi chức năng', 'done'],
       ['Quản lý nguồn dữ liệu (trạng thái thật từng adapter), nhật ký cập nhật, cài đặt cá nhân; sao lưu/khôi phục dữ liệu trình duyệt ra tệp JSON', 'done'],
       ['Trợ lý AI (RAG), thư viện báo cáo, nhật ký đầu tư, watchlist, cảnh báo', 'todo', 'Cần backend để bảo vệ API key'],
